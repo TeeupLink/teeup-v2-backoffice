@@ -204,7 +204,7 @@ teeup-v2-backoffice/
 | Backend | **FastAPI + SQLAlchemy + MySQL** (별도 저장소) | 프레임워크 표준의 Supabase 대신 |
 | 인증 | **자체 JWT + CSRF** (`/api/v1/admin/login`, `X-CSRF-Token`) | 프레임워크 표준의 Supabase Auth 대신 |
 | 결제 | 토스페이먼츠 (일반결제 + 빌링) | |
-| 배포 | **Docker 빌드 → `dist/` → nginx 정적 서빙**, `/api` 는 nginx가 백엔드로 프록시 | 프레임워크 표준의 Cloud Run 대신. golf 루트 `Dockerfile`·`compose.yml` |
+| 배포 | **GCP Cloud Run 컨테이너 하나**가 API 와 `dist/` 정적 파일을 같이 서빙 (admin.teeup.kr, Basic 인증) | golf `deploy/deploy.sh --mode backoffice`, 자세한 건 golf `deploy/README.md` |
 | CI | GitHub Actions (typecheck · lint · test · build) | |
 | Wiki | NotebookLM | |
 
@@ -287,10 +287,12 @@ chore/*   ─┘     (개발)      (운영)
 
 ## 배포 (teeup 적용)
 
-- golf 루트 `Dockerfile`의 `backoffice-build` 스테이지가 `npm ci && npm run build`로 `dist/`를 만들고, `compose.yml`이 이를 호스트 `teeup-v2-backoffice/dist`로 복사합니다. nginx가 이 정적 파일을 서빙합니다
+- golf 상위 저장소에서 `./deploy/deploy.sh --mode backoffice` 로 배포합니다. Cloud Build 가 `deploy/Dockerfile.backoffice` 의 `backoffice-build` 스테이지에서 `npm ci && npm run build` 로 `dist/` 를 만들고, 이미지의 `/workspace/static/admin` 에 넣습니다 (`full` 모드는 루트 `Dockerfile`)
+- 운영은 Cloud Run 서비스 `teeup-backend` 컨테이너 하나입니다. 백엔드 `static_serving.py` 가 호스트가 admin.teeup.kr 이면 이 정적 파일을 Basic 인증 뒤에서 서빙합니다 (인증 없이 열면 401 이 정상)
 - **`npm run build` 명령과 `dist/` 출력 경로를 바꾸지 않습니다** — 배포 파이프라인이 의존합니다
-- 프로덕션 API는 상대 경로(`/api/v1`)로 호출하고 nginx가 백엔드(7777)로 프록시합니다
-- SPA 라우팅: nginx `try_files $uri /index.html` 폴백 필수 (새로고침 404 방지)
+- 프로덕션 API는 상대 경로(`/api/v1`)로 호출합니다. 같은 컨테이너의 FastAPI 가 받습니다 (프록시 없음)
+- SPA 라우팅: `static_serving.py` 가 `$uri` → `$uri.html` → `$uri/index.html` → `index.html` 순으로 폴백합니다 (새로고침 404 방지)
+- Cloud Run 이전(집 서버) 시절에는 nginx 가 이 일을 했습니다(백엔드 `static_serving.py` 가 2026-09-26 그 규칙을 옮겨 왔음). nginx 기준 설명은 더 이상 맞지 않습니다
 
 ## Deployment Troubleshooting Guide
 
@@ -312,7 +314,7 @@ chore/*   ─┘     (개발)      (운영)
 |------|------|------|------|
 | Vite | 환경변수 미주입 | 빌드 화면에서 `undefined` | `VITE_` 접두사, **빌드 시점**에 값 필요 |
 | Vite | 시크릿 노출 | 번들에 키가 보임 | 시크릿에 `VITE_` 금지, 백엔드로 |
-| nginx | SPA 라우팅 | 새로고침 시 404 | `try_files` 폴백 |
+| 정적 서빙 | SPA 라우팅 | 새로고침 시 404 | 백엔드 `static_serving.py` 의 `index.html` 폴백 확인 |
 | 백엔드 | CSRF 실패 | 변경 요청만 403 | 일회성 토큰 — 요청마다 새로 발급 |
 | 공통 | CORS | 개발 서버에서만 실패 | 개발은 Vite proxy(`/api`) 사용 |
 | 공통 | 컴포넌트 중복 | 화면마다 비슷한 테이블/폼 | 공통 컴포넌트로 교체 (UI 규칙 위반) |
