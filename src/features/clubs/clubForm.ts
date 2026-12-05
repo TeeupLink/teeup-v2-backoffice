@@ -27,7 +27,7 @@ export const clubSchema = z
   });
 
 export type ClubValues = z.infer<typeof clubSchema>;
-export const CLUB_FIELDS = Object.keys(clubSchema.innerType().shape);
+export const CLUB_FIELDS = Object.keys(clubSchema.shape);
 
 export function toClubValues(c?: ClubDetail): ClubValues {
   return {

@@ -27,7 +27,7 @@ export const socialSchema = z
   });
 
 export type SocialValues = z.infer<typeof socialSchema>;
-export const SOCIAL_FIELDS = Object.keys(socialSchema.innerType().shape);
+export const SOCIAL_FIELDS = Object.keys(socialSchema.shape);
 
 export function toSocialValues(s?: SocialDetail): SocialValues {
   return {

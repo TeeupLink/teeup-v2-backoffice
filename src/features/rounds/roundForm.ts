@@ -52,7 +52,7 @@ export const roundSchema = z
   });
 
 export type RoundValues = z.infer<typeof roundSchema>;
-export const ROUND_FIELDS = Object.keys(roundSchema.innerType().shape);
+export const ROUND_FIELDS = Object.keys(roundSchema.shape);
 
 const money = (v: number | null | undefined) => (v ? String(Math.round(v)) : '');
 
