@@ -1,7 +1,7 @@
 # GitHub Actions CI — 백오피스 (React + Vite + TypeScript)
 #
-# 배포는 이 워크플로우가 하지 않습니다. golf 루트 Dockerfile 이 `npm run build` 로 dist 를 만들고
-# nginx 가 서빙합니다(CLAUDE.md "배포" 참조). CI 는 병합 조건(타입·린트·테스트·빌드)만 검사합니다.
+# 배포는 이 워크플로우가 하지 않습니다. golf `deploy/deploy.sh` 가 Cloud Build 로 `npm run build` 해
+# Cloud Run 컨테이너에 dist 를 넣고, 백엔드가 admin.teeup.kr 로 서빙합니다(CLAUDE.md "배포" 참조). CI 는 병합 조건(타입·린트·테스트·빌드)만 검사합니다.
 #
 # [활성화] #17 에서 TypeScript·Vitest 스크립트가 생겨 PR·push 트리거를 켰습니다. 재구축 중에는 rebuild 브랜치도 검사합니다.
 #
