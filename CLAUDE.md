@@ -240,26 +240,24 @@ teeup-v2-backoffice/
 - Vite는 `VITE_` 접두사 변수를 **무조건 브라우저 번들에 넣습니다.** 시크릿(토스 시크릿 키 등)은 이 저장소에 두지 않습니다 — 백엔드 전용입니다
 - 토스 **클라이언트 키**(`VITE_TOSS_CLIENT_KEY`)만 공개값으로 허용합니다 (빌링 샌드박스용)
 
-## Git Conventions (teeup 적용: develop → `dev`)
+## Git Conventions
+
+2026-12-05 부터 **`main` 하나가 기본 브랜치이자 운영 배포 기준**입니다. `dev` 는 더 쓰지 않습니다.
+(그 전에는 `dev` 가 통합 기준이었고 `main` 은 2026-02 에 멈춰 있었습니다.)
 
 ```
 feature/* ─┐
-fix/*     ─┼─PR─> dev ─PR─> main
-chore/*   ─┘     (개발)      (운영)
-                  ^            │
-                  └─ 역병합 ───┴─PR─ hotfix/*  (main에서 분기)
+fix/*     ─┼─PR─> main ──> golf 서브모듈 포인터 갱신 ──> deploy.sh
+chore/*   ─┘
 ```
 
 | 브랜치 | 분기 기준 | 역할 | 직접 push |
 |--------|-----------|------|-----------|
-| `main` | - | 운영 기준 | **금지** (PR만) |
-| `dev` | `main` | 통합 기준 (기본 브랜치) | **금지** (PR만) |
-| `feature/*` · `fix/*` · `chore/*` | `dev` | 개별 작업 | 허용 |
-| `hotfix/*` | **`main`** | 운영 긴급 수정 | 허용 |
+| `main` | - | 기본 브랜치, 운영 배포 기준 | **금지** (PR만) |
+| `feature/*` · `fix/*` · `chore/*` · `hotfix/*` | `main` | 개별 작업 | 허용 |
 
-- 재구축 작업은 `rebuild` 통합 브랜치에서 진행하고, 단계(문서·기반·업무·나머지·신규·검수)마다 커밋 후 확인받습니다. 완료 시 `rebuild` → `dev` PR
-- hotfix 후 `main` → `dev` 역병합은 `.github/workflows/back-merge.yml`이 PR을 자동 생성합니다. **그 PR을 닫지 말고 병합합니다**
 - PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 형식, CI 통과가 병합 조건
+- 운영 배포는 상위 저장소 golf 의 `deploy/deploy.sh` 로 합니다 (golf `deploy/README.md`)
 
 ### 커밋 메시지
 
